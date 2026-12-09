@@ -8,17 +8,17 @@ import { getServerUser } from "@/lib/auth-server";
 
 export const metadata: Metadata = { title: "Invitation Builder", robots: { index: false, follow: false } };
 
-type BuilderStartProps = { searchParams: Promise<{ templateId?: string; draftId?: string }> };
+type BuilderStartProps = { searchParams: Promise<{ templateId?: string; draftId?: string; preview?: string }> };
 
 export default function BuilderStartPage({ searchParams }: BuilderStartProps) {
   return <Suspense fallback={<BuilderStartSkeleton />}><SelectedTemplate searchParams={searchParams} /></Suspense>;
 }
 
 async function SelectedTemplate({ searchParams }: BuilderStartProps) {
-  const { templateId, draftId } = await searchParams;
+  const { templateId, draftId, preview } = await searchParams;
   if (!templateId || !/^[a-f\d]{24}$/i.test(templateId)) notFound();
   if (draftId && !/^[a-f\d]{24}$/i.test(draftId)) notFound();
-  const callbackQuery = new URLSearchParams({ templateId, ...(draftId ? { draftId } : {}) });
+  const callbackQuery = new URLSearchParams({ templateId, ...(draftId ? { draftId } : {}), ...(preview === "true" ? { preview } : {}) });
   const callbackURL = `/builder/new?${callbackQuery.toString()}`;
   if (!await getServerUser()) redirect(`/login?callbackURL=${encodeURIComponent(callbackURL)}`);
 
@@ -26,7 +26,7 @@ async function SelectedTemplate({ searchParams }: BuilderStartProps) {
   try { template = await getTemplateById(templateId); }
   catch { notFound(); }
 
-  return <InvitationBuilder template={template} initialDraftId={draftId} />;
+  return <InvitationBuilder template={template} initialDraftId={draftId} initialView={preview === "true" ? "preview" : "edit"} />;
 }
 
 function BuilderStartSkeleton() {

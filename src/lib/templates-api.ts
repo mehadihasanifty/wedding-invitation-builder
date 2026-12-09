@@ -13,9 +13,21 @@ export interface TemplateCardData {
   previewSections: { key: string; title: string; description: string }[];
   designInfo: { layout: string; headingFont: string; bodyFont: string; motif: string };
   supportedCustomization: ("copy" | "color-palette" | "typography" | "photos" | "section-visibility" | "section-order")[];
+  renderDefinition: TemplateRenderDefinition;
   publishedAt: string;
   popularityCount: number;
   isFavorite: boolean;
+}
+
+export type InvitationSectionKey = "cover" | "family" | "eventSchedule" | "venue" | "message" | "gallery" | "music" | "additionalDetails";
+export interface TemplateRenderDefinition {
+  schemaVersion: 1;
+  definitionVersion: string;
+  rendererKey: "classic-editorial-v1" | "botanical-story-v1" | "modern-minimal-v1";
+  layout: "centered" | "split" | "stacked";
+  theme: { colors: { background: string; surface: string; text: string; accent: string }; typography: { headingFont: string; bodyFont: string }; ornament: "floral" | "linework" | "none" };
+  sections: { key: InvitationSectionKey; visible: boolean; order: number }[];
+  customization: TemplateCardData["supportedCustomization"];
 }
 
 export interface TemplateFacets { categories: string[]; styles: string[]; colors: string[] }

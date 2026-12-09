@@ -1,12 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Heart, Monitor, RotateCcw, Smartphone } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTemplate, setTemplateSaved, type TemplateCardData } from "@/lib/templates-api";
+import { TemplateInvitationRenderer } from "@/components/invitations/template-renderer";
+import { InvitationExperience } from "@/components/invitations/invitation-experience";
 
 type PreviewMode = "desktop" | "mobile";
 const customizationLabels: Record<TemplateCardData["supportedCustomization"][number], string> = {
@@ -68,8 +69,8 @@ export function TemplatePreview() {
         <div role="group" aria-label="Preview size" className="mb-5 inline-flex rounded-full border border-border bg-card p-1"><button type="button" aria-pressed={previewMode === "desktop"} onClick={() => { setPreviewMode("desktop"); setAnimationCycle((current) => current + 1); }} className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm transition ${previewMode === "desktop" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Monitor aria-hidden="true" className="size-4" /> Desktop</button><button type="button" aria-pressed={previewMode === "mobile"} onClick={() => { setPreviewMode("mobile"); setAnimationCycle((current) => current + 1); }} className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm transition ${previewMode === "mobile" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Smartphone aria-hidden="true" className="size-4" /> Mobile</button></div>
         <div className={`relative mx-auto overflow-hidden border border-border bg-[#f1ece3] shadow-elegant transition-[width,border-radius] duration-500 motion-reduce:transition-none ${previewMode === "mobile" ? "aspect-[9/18] w-full max-w-[340px] rounded-[2.6rem] border-[7px] border-[#312b28] bg-[#312b28] p-1.5" : "aspect-[1.2/1] w-full rounded-[1.8rem] p-3 sm:p-5"}`}>
           {previewMode === "mobile" && <div aria-hidden="true" className="absolute left-1/2 top-2 z-10 h-4 w-20 -translate-x-1/2 rounded-full bg-[#312b28]" />}
-          <div key={`${previewMode}-${animationCycle}`} className={`invitation-preview-reveal relative h-full w-full overflow-hidden bg-white ${previewMode === "mobile" ? "rounded-[2rem]" : "rounded-xl"}`}>
-            <Image src={template.previewImageUrl} alt={`${template.name} invitation design`} fill priority sizes={previewMode === "mobile" ? "340px" : "(max-width: 1280px) 100vw, 65vw"} className={previewMode === "mobile" ? "object-cover" : "object-contain"} />
+          <div key={`${previewMode}-${animationCycle}`} className={`invitation-preview-reveal relative h-full w-full overflow-y-auto bg-white ${previewMode === "mobile" ? "rounded-[2rem]" : "rounded-xl"}`}>
+            <InvitationExperience title={template.name}><TemplateInvitationRenderer definition={template.renderDefinition} title={template.name} artworkUrl={template.previewImageUrl} mode={previewMode === "mobile" ? "mobile" : "screen"} showEmptyStates /></InvitationExperience>
           </div>
           {previewMode === "mobile" && <span aria-hidden="true" className="absolute bottom-2 left-1/2 z-10 h-1 w-24 -translate-x-1/2 rounded-full bg-white/85" />}
         </div>
