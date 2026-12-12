@@ -6,6 +6,8 @@ import { Check, Copy, Heart, Share2 } from "lucide-react";
 import { InvitationExperience } from "@/components/invitations/invitation-experience";
 import { TemplateInvitationRenderer } from "@/components/invitations/template-renderer";
 import { clientEnv } from "@/lib/env";
+import Link from "next/link";
+import { hasInvitationAnalyticsOptOut } from "@/lib/invitation-analytics-preference";
 import type { PublicInvitation } from "@/lib/invitation-api";
 import { recordInvitationView, submitPublicRsvp } from "@/lib/invitation-api";
 
@@ -22,6 +24,7 @@ export function PublicInvitationExperience({ invitation }: { invitation: PublicI
   const publicUrl = new URL(`/invite/${encodeURIComponent(invitation.slug)}`, clientEnv.NEXT_PUBLIC_SITE_URL).toString();
 
   useEffect(() => {
+    if (hasInvitationAnalyticsOptOut()) return;
     const sentKey = `everafter:view-sent:${invitation.slug}`;
     if (sessionStorage.getItem(sentKey)) return;
     const visitorKey = "everafter:anonymous-session";
@@ -77,6 +80,7 @@ export function PublicInvitationExperience({ invitation }: { invitation: PublicI
           <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-medium transition hover:bg-secondary"><Share2 aria-hidden="true" className="size-4" />Share with WhatsApp</a>
           {copyFailed && <p role="alert" className="mt-3 text-xs leading-5 text-destructive">Clipboard access is unavailable. You can share this page using your browser’s address bar.</p>}
           <p className="mt-5 text-center text-[0.65rem] uppercase tracking-[0.18em] text-muted-foreground">Made with care on Everafter</p>
+          <Link href="/cookies#analytics-settings" className="mt-3 block text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Privacy and view-count settings</Link>
         </aside>
       </div>
       {invitation.rsvpEnabled && <section aria-labelledby="guest-rsvp-title" className="mx-auto mt-10 max-w-3xl rounded-[2rem] border border-border/80 bg-card/90 p-6 shadow-soft sm:p-9">

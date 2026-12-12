@@ -14,6 +14,10 @@ The backend reads its existing `.env`: `MONGODB_URI` is required; `PORT` default
 Media uploads pass through the authenticated backend, which checks file size, MIME type and file signatures before using the Cloudinary Node SDK. Limits are 10 MB for portrait/gallery images, 12 MB for cover images, and 20 MB for MP3/M4A/OGG/WAV background audio.
 The frontend reads `NEXT_PUBLIC_API_URL` from its `.env`, defaulting to http://localhost:5000, and `NEXT_PUBLIC_SITE_URL`, defaulting to http://localhost:3000. The site URL is used for canonical links and public invitation sharing metadata. Never put server secrets in a `NEXT_PUBLIC_*` variable.
 
+`NEXT_PUBLIC_SUPPORT_EMAIL` is optional. Set it to a monitored support inbox to enable the contact page's email link. Privacy, Terms, Cookie Information, and Acceptable Use pages are clearly marked drafts and require legal review plus the operator identity, jurisdiction, privacy contact, retention schedule, and final production-provider details before launch. Users may submit or cancel an account deletion request in Profile settings; an administrator reviews and processes it. Processing removes access first, then the account's invitations, RSVP records, view analytics, notification preferences, Better Auth account, and Cloudinary assets. If Cloudinary cleanup fails, the request remains retryable.
+
+The public invitation experience records approximate views using a random session-storage ID that is hashed by the server. Visitors can opt out for their current browser tab at `/cookies#analytics-settings`. No third-party advertising or analytics scripts are currently loaded. Uploaded Cloudinary media uses directly deliverable URLs; draft API data remains owner-protected, but anyone who obtains a media URL may be able to retrieve the file. Tell users to upload only media they are comfortable sharing and review this access model before production.
+
 ## Run
 Open two PowerShell terminals:
 ```powershell

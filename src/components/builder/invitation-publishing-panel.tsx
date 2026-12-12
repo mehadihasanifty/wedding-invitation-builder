@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { clientEnv } from "@/lib/env";
 import { publishInvitation, unpublishInvitation, updateInvitationSlug, updateRsvpSettings } from "@/lib/invitation-api";
 
-type PublishState = { status: "draft" | "published"; publicSlug?: string; rsvpEnabled: boolean };
+type PublishState = { status: "draft" | "published"; publicSlug?: string; rsvpEnabled: boolean; moderationStatus: "active" | "restricted"; moderationReason?: string | null };
 
 export function InvitationPublishingPanel({ invitationId, title, state, onStateChange, onBeforePublish }: {
   invitationId?: string;
@@ -29,7 +29,7 @@ export function InvitationPublishingPanel({ invitationId, title, state, onStateC
     setNotice("");
     try {
       const invitation = await action();
-      onStateChange({ status: invitation.status, publicSlug: invitation.publicSlug, rsvpEnabled: invitation.rsvpEnabled });
+      onStateChange({ status: invitation.status, publicSlug: invitation.publicSlug, rsvpEnabled: invitation.rsvpEnabled, moderationStatus: invitation.moderationStatus, moderationReason: invitation.moderationReason });
       setSlugDraft(invitation.publicSlug);
       setNotice(invitation.status === "published" ? "Your invitation is live." : "Your invitation is now private. Its URL is reserved for you.");
     } catch (cause) {
@@ -73,13 +73,14 @@ export function InvitationPublishingPanel({ invitationId, title, state, onStateC
       <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${state.status === "published" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-border bg-background text-muted-foreground"}`}><Globe2 aria-hidden="true" className="size-3.5" />{state.status === "published" ? "Published" : "Private draft"}</span>
     </div>
     {!invitationId && <p className="mt-5 rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground">Save this draft once to enable publishing.</p>}
+    {state.moderationStatus === "restricted" && <p role="alert" className="mt-5 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm leading-6 text-destructive">An administrator has restricted public access to this invitation. {state.moderationReason ? `Reason: ${state.moderationReason}. ` : ""}You can continue editing it, but cannot publish it while the restriction is active. Contact support if you believe this is a mistake.</p>}
     <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-background/70 p-4">
       <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-brand-botanical"><UsersRound aria-hidden="true" className="size-4" /></span><div><p className="text-sm font-medium">Guest RSVP</p><p className="mt-1 max-w-lg text-xs leading-5 text-muted-foreground">Collect each guest’s name, attendance choice, party size, and an optional note. Guest responses stay private to you.</p></div></div>
       <button type="button" role="switch" aria-checked={state.rsvpEnabled} aria-label="Enable guest RSVP" disabled={!invitationId || pending} onClick={() => void toggleRsvp()} className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${state.rsvpEnabled ? "bg-primary" : "bg-muted"}`}><span className={`size-5 rounded-full bg-white shadow transition-transform ${state.rsvpEnabled ? "translate-x-6" : "translate-x-1"}`} /></button>
     </div>
     {invitationId && state.status === "draft" && <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <label className="block"><span className="mb-2 block text-xs font-medium">Optional public URL slug</span><span className="flex min-h-12 items-center rounded-full border border-input bg-background px-4 text-sm"><span className="shrink-0 text-muted-foreground">/invite/</span><input aria-label="Choose a public URL slug" value={slugInput} onChange={(event) => setSlugDraft(event.currentTarget.value.toLowerCase())} placeholder="avery-and-jordan" maxLength={80} className="min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-muted-foreground/60" /></span></label>
-      <button type="button" disabled={pending || (slugInput.trim().length > 0 && !slugValid)} onClick={() => void runAction(async () => { if (!await onBeforePublish()) throw new Error("Save the latest draft changes and retry publishing."); return publishInvitation(invitationId, slugInput.trim() ? { slug: slugInput.trim() } : {}); })} className="mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-soft transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"><Globe2 aria-hidden="true" className="size-4" />{pending ? "Publishing…" : "Publish invitation"}</button>
+      <button type="button" disabled={pending || state.moderationStatus === "restricted" || (slugInput.trim().length > 0 && !slugValid)} onClick={() => void runAction(async () => { if (!await onBeforePublish()) throw new Error("Save the latest draft changes and retry publishing."); return publishInvitation(invitationId, slugInput.trim() ? { slug: slugInput.trim() } : {}); })} className="mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-soft transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"><Globe2 aria-hidden="true" className="size-4" />{pending ? "Publishing…" : "Publish invitation"}</button>
       <p className="text-xs text-muted-foreground sm:col-span-2">Leave blank to generate a readable link from your names. Use lowercase letters, numbers, and hyphens.</p>
     </div>}
     {invitationId && state.status === "published" && <div className="mt-5 space-y-5">

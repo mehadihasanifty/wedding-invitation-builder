@@ -78,7 +78,7 @@ export function InvitationBuilder({ template, initialDraftId, initialView = "edi
   const [validationError, setValidationError] = useState("");
   const [completed, setCompleted] = useState<Set<BuilderSectionKey>>(() => new Set());
   const [draftLoad, setDraftLoad] = useState<{ id: string; error?: string }>();
-  const [publicationState, setPublicationState] = useState<{ status: "draft" | "published"; publicSlug?: string; rsvpEnabled: boolean }>({ status: "draft", rsvpEnabled: false });
+  const [publicationState, setPublicationState] = useState<{ status: "draft" | "published"; publicSlug?: string; rsvpEnabled: boolean; moderationStatus: "active" | "restricted"; moderationReason?: string | null }>({ status: "draft", rsvpEnabled: false, moderationStatus: "active" });
   const [publicationSaving, setPublicationSaving] = useState(false);
   const [builderView, setBuilderView] = useState<BuilderView>(initialView);
   const [previewViewport, setPreviewViewport] = useState<PreviewViewport>("desktop");
@@ -99,7 +99,7 @@ export function InvitationBuilder({ template, initialDraftId, initialView = "edi
       setPersistedSignature(serializeInvitationData(draft.data));
       setPersistedStep(draft.currentStep);
       setHasSavedDraft(true);
-      setPublicationState({ status: draft.status, publicSlug: draft.publicSlug, rsvpEnabled: draft.rsvpEnabled });
+      setPublicationState({ status: draft.status, publicSlug: draft.publicSlug, rsvpEnabled: draft.rsvpEnabled, moderationStatus: draft.moderationStatus, moderationReason: draft.moderationReason });
       if (draft.templateSnapshot) {
         setRenderDefinition(draft.templateSnapshot.renderDefinition);
         setRenderTitle(draft.templateSnapshot.templateName);
@@ -148,7 +148,7 @@ export function InvitationBuilder({ template, initialDraftId, initialView = "edi
         setPersistedSignature(serializeInvitationData(saved.data));
         setPersistedStep(saved.currentStep);
         setHasSavedDraft(true);
-        setPublicationState({ status: saved.status, publicSlug: saved.publicSlug, rsvpEnabled: saved.rsvpEnabled });
+        setPublicationState({ status: saved.status, publicSlug: saved.publicSlug, rsvpEnabled: saved.rsvpEnabled, moderationStatus: saved.moderationStatus, moderationReason: saved.moderationReason });
         if (saved.templateSnapshot) {
           setRenderDefinition(saved.templateSnapshot.renderDefinition);
           setRenderTitle(saved.templateSnapshot.templateName);

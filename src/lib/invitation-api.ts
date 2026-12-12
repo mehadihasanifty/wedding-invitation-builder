@@ -10,6 +10,8 @@ export interface InvitationDraft {
   currentStep: number;
   status: "draft" | "published";
   rsvpEnabled: boolean;
+  moderationStatus: "active" | "restricted";
+  moderationReason?: string | null;
   publicSlug?: string;
   publishedAt?: string | null;
   updatedAt: string;
@@ -48,6 +50,8 @@ export interface InvitationListItem {
   previewImageUrl: string | null;
   coupleNames: string;
   status: "draft" | "published";
+  moderationStatus: "active" | "restricted";
+  moderationReason: string | null;
   currentStep: number;
   createdAt: string;
   updatedAt: string;

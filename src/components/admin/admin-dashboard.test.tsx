@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AdminDashboard } from "./admin-dashboard";
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("AdminDashboard", () => {
   it("renders platform totals and loads user management on demand", async () => {
@@ -46,5 +46,23 @@ describe("AdminDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) => String(input).includes("/api/admin/templates/") && init?.method === "PATCH")).toBe(true));
     expect(await screen.findByText("Template changes saved.")).toBeTruthy();
+  });
+
+  it("restricts an invitation from public access and records the moderation reason", async () => {
+    const invitation = { id: "65f123456789012345678901", ownerId: "member-123", names: "Avery & Jordan", templateName: "Garden Vows", status: "published", publicSlug: "avery-and-jordan", moderationStatus: "active", moderationReason: null, updatedAt: "2026-01-01T00:00:00.000Z" };
+    let restricted = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/moderation") && init?.method === "PATCH") { restricted = true; return new Response(JSON.stringify({ success: true, message: "Invitation restricted.", data: { id: invitation.id, status: "restricted", reason: "Reported content" } }), { status: 200, headers: { "content-type": "application/json" } }); }
+      return new Response(JSON.stringify({ success: true, message: "Invitations retrieved.", data: { invitations: [{ ...invitation, moderationStatus: restricted ? "restricted" : "active", moderationReason: restricted ? "Reported content" : null }], pagination: { page: 1, limit: 12, total: 1, pages: 1 } } }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(window, "prompt").mockReturnValue("Reported content");
+    render(<AdminDashboard initialOverview={{ users: 1, templates: { total: 1, published: 1 }, invitations: { total: 1, published: 1 }, guestResponses: 0, invitationViews: 0, mediaAssets: 0 }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Invitation moderation" }));
+    await screen.findByText("Avery & Jordan");
+    fireEvent.click(screen.getByRole("button", { name: "Restrict public access" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) => String(input).includes("/moderation") && init?.method === "PATCH" && JSON.parse(String(init.body)).reason === "Reported content")).toBe(true));
+    expect(await screen.findByText("Restricted: Reported content")).toBeTruthy();
   });
 });

@@ -27,10 +27,12 @@ export function InvitationCard({ invitation, busyAction, onDuplicate, onDelete, 
         ? <Image src={invitation.previewImageUrl} alt={`${invitation.templateName} invitation design`} fill sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 30vw" className="object-cover transition duration-700 group-hover:scale-[1.025] motion-reduce:transition-none" />
         : <div className="grid size-full place-items-center text-brand-rose-gold"><Heart aria-hidden="true" className="size-12 opacity-60" /></div>}
       <span className={`absolute left-4 top-4 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur ${invitation.status === "published" ? "border-emerald-200 bg-emerald-50/95 text-emerald-800" : "border-white/80 bg-white/95 text-foreground"}`}>{invitation.status === "published" ? "Published" : "Draft"}</span>
+      {invitation.moderationStatus === "restricted" && <span className="absolute right-4 top-4 rounded-full border border-destructive/20 bg-white/95 px-3 py-1.5 text-xs font-medium text-destructive shadow-sm">Restricted</span>}
     </div>
     <div className="p-5 sm:p-6">
       <p className="text-xs uppercase tracking-[0.15em] text-brand-botanical">{invitation.templateName}</p>
       <h2 className="mt-2 min-h-8 font-heading text-2xl leading-tight">{invitation.coupleNames || "Untitled celebration"}</h2>
+      {invitation.moderationStatus === "restricted" && <p role="status" className="mt-2 rounded-lg bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">Public access is paused by an administrator.{invitation.moderationReason ? ` Reason: ${invitation.moderationReason}` : ""}</p>}
       <p className="mt-2 text-xs text-muted-foreground">Last updated {formattedUpdatedAt(invitation.updatedAt)}</p>
       <div className="mt-5 flex flex-wrap gap-2 border-t border-border/80 pt-4">
         <Link href={builderHref(invitation)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition hover:brightness-110"><FilePenLine aria-hidden="true" className="size-3.5" /> Edit</Link>

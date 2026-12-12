@@ -87,5 +87,6 @@ export function MediaUploader({ purpose, label, value, onChange, onBusyChange }:
     {status === "uploading" && <div className="space-y-1.5"><div role="progressbar" aria-label={`Uploading ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${progress}%` }} /></div><p role="status" className="text-xs text-muted-foreground">Uploading {progress}%</p></div>}
     {status === "failed" && <div role="alert" className="space-y-2 text-sm text-destructive"><p>{error}</p>{selectedFile && <button type="button" onClick={() => void startUpload(selectedFile)} className="rounded-full border border-destructive/30 px-3 py-1.5 text-xs font-medium hover:bg-destructive/5">Retry upload</button>}</div>}
     {value && <p className="text-xs text-muted-foreground">Image previews are responsively optimized by Next.js and Cloudinary delivery.</p>}
+    <p className="text-xs leading-5 text-muted-foreground">Uploads are stored with Cloudinary and use directly deliverable media URLs. Only upload files you are comfortable making available to people who can access the link; published invitations display their selected media publicly.</p>
   </div>;
 }

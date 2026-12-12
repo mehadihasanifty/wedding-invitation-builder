@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { Search, ShieldCheck, UsersRound, FileHeart, Eye, Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
-import { createAdminTemplate, getAdminOverview, getAdminTemplates, getAdminUsers, restoreAdminUser, setAdminTemplateStatus, suspendAdminUser, updateAdminTemplate, type AdminOverview, type AdminPage, type AdminTemplate, type AdminTemplateCreateInput, type AdminUser } from "@/lib/admin-api";
+import { createAdminTemplate, getAdminDeletionRequests, getAdminInvitations, getAdminOverview, getAdminTemplates, getAdminUsers, processAdminDeletionRequest, restoreAdminUser, setAdminInvitationModeration, setAdminTemplateStatus, suspendAdminUser, updateAdminTemplate, type AdminDeletionRequest, type AdminInvitation, type AdminOverview, type AdminPage, type AdminTemplate, type AdminTemplateCreateInput, type AdminUser } from "@/lib/admin-api";
 
-type Section = "overview" | "users" | "templates";
+type Section = "overview" | "users" | "templates" | "invitations" | "deletions";
 const formatCount = (count: number) => new Intl.NumberFormat().format(count);
 
 export function AdminDashboard({ initialOverview }: { initialOverview: AdminOverview | null }) {
@@ -14,6 +14,8 @@ export function AdminDashboard({ initialOverview }: { initialOverview: AdminOver
   const [section, setSection] = useState<Section>("overview");
   const [users, setUsers] = useState<AdminPage<AdminUser> | null>(null);
   const [templates, setTemplates] = useState<AdminPage<AdminTemplate> | null>(null);
+  const [invitations, setInvitations] = useState<AdminPage<AdminInvitation> | null>(null);
+  const [deletionRequests, setDeletionRequests] = useState<AdminDeletionRequest[] | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -36,8 +38,10 @@ export function AdminDashboard({ initialOverview }: { initialOverview: AdminOver
     if (section === "overview" && overview) return;
     const controller = new AbortController();
     const requestKey = `${section}:${search}:${page}`;
-    const load = section === "users" ? getAdminUsers({ q: search, page }, controller.signal).then(setUsers)
+    const load = section === "deletions" ? getAdminDeletionRequests(controller.signal).then(setDeletionRequests)
+      : section === "users" ? getAdminUsers({ q: search, page }, controller.signal).then(setUsers)
       : section === "templates" ? getAdminTemplates({ q: search, page }, controller.signal).then(setTemplates)
+        : section === "invitations" ? getAdminInvitations({ q: search, page }, controller.signal).then(setInvitations)
         : getAdminOverview(controller.signal).then(setOverview);
     void load.catch((cause: unknown) => { if (!(cause instanceof Error && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Administrator data could not be loaded."); })
       .finally(() => { if (!controller.signal.aborted) setLoadedKey(requestKey); });
@@ -69,6 +73,31 @@ export function AdminDashboard({ initialOverview }: { initialOverview: AdminOver
       setTemplates(await getAdminTemplates({ q: search, page }));
       setOverview(await getAdminOverview());
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Template moderation could not be completed."); }
+    finally { setBusyId(null); }
+  }
+
+  async function changeInvitationModeration(invitation: AdminInvitation) {
+    const restricted = invitation.moderationStatus !== "restricted";
+    const reasonText = restricted ? window.prompt("Reason for restricting this invitation (at least 3 characters):")?.trim() ?? "" : "";
+    if (restricted && reasonText.length < 3) return;
+    setBusyId(invitation.id); setError(""); setNotice("");
+    try {
+      await setAdminInvitationModeration(invitation.id, restricted ? "restricted" : "active", reasonText || undefined);
+      setNotice(restricted ? "Invitation restricted from public access." : "Invitation restored to public access if it is published.");
+      setInvitations(await getAdminInvitations({ q: search, page }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Invitation moderation could not be completed."); }
+    finally { setBusyId(null); }
+  }
+
+  async function processDeletionRequest(request: AdminDeletionRequest) {
+    const confirmed = window.confirm(`Permanently delete ${request.email ?? request.name} and their account, invitations, RSVP responses, analytics, preferences and uploaded media? This cannot be undone.`);
+    if (!confirmed) return;
+    setBusyId(request.userId); setError(""); setNotice("");
+    try {
+      await processAdminDeletionRequest(request.userId);
+      setNotice("The requested account and its associated data were deleted.");
+      setDeletionRequests(await getAdminDeletionRequests()); setOverview(await getAdminOverview());
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The account deletion request could not be processed."); }
     finally { setBusyId(null); }
   }
 
@@ -133,12 +162,12 @@ export function AdminDashboard({ initialOverview }: { initialOverview: AdminOver
     { title: "RSVP responses", value: overview.guestResponses, icon: UsersRound },
     { title: "Media assets", value: overview.mediaAssets, icon: ImageIcon },
   ] : [];
-  const pagination = section === "users" ? users?.pagination : section === "templates" ? templates?.pagination : undefined;
+  const pagination = section === "users" ? users?.pagination : section === "templates" ? templates?.pagination : section === "invitations" ? invitations?.pagination : undefined;
   const loading = loadedKey !== `${section}:${search}:${page}` && !(section === "overview" && overview);
 
   return <div className="space-y-7">
     <div className="flex flex-wrap gap-2" role="tablist" aria-label="Admin sections">
-      {(["overview", "users", "templates"] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={section === tab} onClick={() => { setSection(tab); setSearchInput(""); setSearch(""); setPage(1); setError(""); }} className={`min-h-11 rounded-full px-5 text-sm font-medium capitalize transition ${section === tab ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-secondary"}`}>{tab === "users" ? "User management" : tab === "templates" ? "Template moderation" : "Overview"}</button>)}
+      {(["overview", "users", "templates", "invitations", "deletions"] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={section === tab} onClick={() => { setSection(tab); setSearchInput(""); setSearch(""); setPage(1); setError(""); }} className={`min-h-11 rounded-full px-5 text-sm font-medium capitalize transition ${section === tab ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-secondary"}`}>{tab === "users" ? "User management" : tab === "templates" ? "Template moderation" : tab === "invitations" ? "Invitation moderation" : tab === "deletions" ? "Deletion requests" : "Overview"}</button>)}
     </div>
 
     {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
@@ -146,10 +175,13 @@ export function AdminDashboard({ initialOverview }: { initialOverview: AdminOver
 
     {section === "overview" && (overview ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(({ title, value, detail, icon: Icon }) => <article key={title} className="rounded-3xl border border-border/70 bg-card p-6 shadow-soft"><span className="grid size-10 place-items-center rounded-xl bg-secondary text-primary"><Icon aria-hidden="true" className="size-5" /></span><p className="mt-5 text-sm text-muted-foreground">{title}</p><p className="mt-1 font-heading text-3xl tabular-nums">{formatCount(value)}</p>{detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}</article>)}</div> : <LoadingState />)}
 
-    {section !== "overview" && <section aria-label={section === "users" ? "Platform users" : "Platform templates"} className="rounded-3xl border border-border/70 bg-card p-4 shadow-soft sm:p-6">
-      <label className="relative mb-5 block max-w-lg"><span className="sr-only">Search {section}</span><Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={searchInput} onChange={(event) => setSearchInput(event.currentTarget.value)} placeholder={section === "users" ? "Search users by email" : "Search templates by name or slug"} className="h-11 rounded-full pl-10" /></label>
+    {section === "deletions" && <section aria-label="Account deletion requests" className="rounded-3xl border border-border/70 bg-card p-4 shadow-soft sm:p-6"><h2 className="text-lg font-medium">Account deletion requests</h2><p className="mt-1 text-sm text-muted-foreground">Requests are initiated by account holders. Processing removes their invitations, RSVP records, view analytics, preferences, and owned uploaded media. A process interrupted for 30 minutes becomes retryable.</p>{loading && <div className="mt-5"><LoadingState /></div>}{!loading && <div className="mt-5 space-y-3">{deletionRequests?.map((request) => <article key={request.userId} className="grid gap-3 rounded-2xl border border-border/70 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div className="min-w-0"><h3 className="truncate font-medium">{request.name}</h3><p className="truncate text-sm text-muted-foreground">{request.email ?? "Account record unavailable"}</p><p className="mt-1 text-xs text-muted-foreground">{request.status} · Requested {new Date(request.requestedAt).toLocaleString()}</p></div><button type="button" disabled={busyId === request.userId || request.status === "processing"} onClick={() => void processDeletionRequest(request)} className="min-h-10 rounded-full border border-destructive/30 px-4 text-xs font-medium text-destructive hover:bg-destructive/5 disabled:opacity-50">{request.status === "processing" ? "Processing; retry becomes available after 30 minutes" : busyId === request.userId ? "Deleting…" : "Delete account and data"}</button></article>)}{deletionRequests?.length === 0 && <EmptyState label="No account deletion requests are waiting for review." />}</div>}</section>}
+
+    {section !== "overview" && section !== "deletions" && <section aria-label={section === "users" ? "Platform users" : section === "templates" ? "Platform templates" : "Platform invitations"} className="rounded-3xl border border-border/70 bg-card p-4 shadow-soft sm:p-6">
+      <label className="relative mb-5 block max-w-lg"><span className="sr-only">Search {section}</span><Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={searchInput} onChange={(event) => setSearchInput(event.currentTarget.value)} placeholder={section === "users" ? "Search users by email" : section === "templates" ? "Search templates by name or slug" : "Search couple, slug, template or owner ID"} className="h-11 rounded-full pl-10" /></label>
       {loading && <LoadingState />}
       {!loading && section === "users" && <div className="space-y-3">{users?.items.map((user) => <article key={user.id} className="grid gap-3 rounded-2xl border border-border/70 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div className="min-w-0"><h2 className="truncate font-medium">{user.name}</h2><p className="truncate text-sm text-muted-foreground">{user.email}</p><p className="mt-1 text-xs text-muted-foreground">{user.role} · Joined {new Date(user.createdAt).toLocaleDateString()}</p>{user.banned && <p className="mt-1 text-xs text-destructive">Suspended{user.banReason ? `: ${user.banReason}` : ""}</p>}</div><div className="flex flex-wrap items-center gap-2">{!user.banned && reasonFor !== user.id && <button type="button" onClick={() => { setReasonFor(user.id); setReason(""); }} className="min-h-10 rounded-full border border-destructive/30 px-4 text-xs font-medium text-destructive hover:bg-destructive/5">Suspend user</button>}{user.banned && <button type="button" disabled={busyId === user.id} onClick={() => void changeUserStatus(user)} className="min-h-10 rounded-full border border-border px-4 text-xs font-medium hover:bg-secondary disabled:opacity-50">{busyId === user.id ? "Restoring…" : "Restore access"}</button>}</div>{reasonFor === user.id && <form className="flex flex-col gap-2 sm:col-span-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void changeUserStatus(user); }}><label className="sr-only" htmlFor={`reason-${user.id}`}>Reason for suspending {user.name}</label><Input id={`reason-${user.id}`} value={reason} onChange={(event) => setReason(event.currentTarget.value)} minLength={3} maxLength={240} required placeholder="Moderation reason" className="h-10 rounded-full" /><button type="submit" disabled={busyId === user.id} className="min-h-10 rounded-full bg-destructive px-4 text-xs font-medium text-destructive-foreground disabled:opacity-50">{busyId === user.id ? "Suspending…" : "Confirm suspension"}</button><button type="button" onClick={() => setReasonFor(null)} className="min-h-10 rounded-full border border-border px-4 text-xs">Cancel</button></form>}</article>)}{users?.items.length === 0 && <EmptyState label="No users found." />}</div>}
+      {!loading && section === "invitations" && <div className="space-y-3">{invitations?.items.map((invitation) => <article key={invitation.id} className="grid gap-3 rounded-2xl border border-border/70 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div className="min-w-0"><h2 className="truncate font-medium">{invitation.names}</h2><p className="truncate text-sm text-muted-foreground">{invitation.templateName} · {invitation.status}{invitation.publicSlug ? ` · /invite/${invitation.publicSlug}` : ""}</p><p className="mt-1 text-xs text-muted-foreground">Owner: {invitation.ownerId} · Updated {invitation.updatedAt ? new Date(invitation.updatedAt).toLocaleDateString() : "unknown"}</p>{invitation.moderationStatus === "restricted" && <p className="mt-1 text-xs text-destructive">Restricted: {invitation.moderationReason || "No reason recorded"}</p>}</div><button type="button" disabled={busyId === invitation.id} onClick={() => void changeInvitationModeration(invitation)} className={`min-h-10 rounded-full border px-4 text-xs font-medium disabled:opacity-50 ${invitation.moderationStatus === "restricted" ? "border-border hover:bg-secondary" : "border-destructive/30 text-destructive hover:bg-destructive/5"}`}>{busyId === invitation.id ? "Saving…" : invitation.moderationStatus === "restricted" ? "Restore public access" : "Restrict public access"}</button></article>)}{invitations?.items.length === 0 && <EmptyState label="No invitations found." />}</div>}
       {!loading && section === "templates" && <div className="space-y-3">
         <details className="rounded-2xl border border-border/70 bg-background p-4"><summary className="min-h-10 cursor-pointer py-2 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Create a template draft</summary><form onSubmit={(event) => void createTemplate(event)} className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium">Template name<Input required maxLength={100} value={templateForm.name} onChange={(event) => setTemplateForm({ ...templateForm, name: event.currentTarget.value })} className="mt-1 h-10 rounded-xl" /></label><label className="text-xs font-medium">Slug<Input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={templateForm.slug} onChange={(event) => setTemplateForm({ ...templateForm, slug: event.currentTarget.value })} className="mt-1 h-10 rounded-xl" /></label>
