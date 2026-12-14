@@ -39,3 +39,7 @@ Published invitations can optionally enable guest RSVP. Public submissions use `
 The restricted administrator UI is available at `/admin`; access is granted only to server-configured IDs in the backend `ADMIN_USER_IDS`. Admins can review platform totals, suspend/restore accounts, and create or moderate templates. Configure the production security and email requirements in the backend README before setting `NODE_ENV=production`.
 
 Run component/unit tests with `npm test`, lint with `npm run lint`, and the desktop/mobile Playwright landing smoke checks with `npm run test:e2e` (start the frontend at http://localhost:3000 first; the suite uses the installed Microsoft Edge channel). The end-to-end suite currently covers responsive landing navigation and keyboard access; production account/invitation flows still require a deployed test environment and seeded published template.
+
+## Production operations
+
+The backend [operations and recovery runbook](../wedding-invitation-builder-sever/OPERATIONS.md) documents environment setup, health probes, monitoring, Atlas backup/restore procedures, incident response, and rollback. Production hosting, Atlas settings, alerts, backup jobs, and a safe restore drill must be verified by the operator; a successful local build does not verify them.

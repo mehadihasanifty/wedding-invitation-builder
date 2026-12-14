@@ -5,10 +5,15 @@ import { marketingPageMetadata } from "@/lib/seo";
 export const metadata = marketingPageMetadata("Digital Wedding Invitation FAQ", "Answers about digital wedding invitations, templates, RSVP options, and sharing your invitation.", "/faq", clientEnv.NEXT_PUBLIC_SITE_URL);
 
 const answers = [
-  ["Can I keep my invitation private while I work?", "Yes. Invitations remain drafts until you publish them. Only published invitations are available through the public invitation page."],
-  ["Can guests open an invitation on a phone?", "Yes. Public invitation pages are designed to adapt to small screens and can be opened from a shared link or QR code."],
-  ["Can I collect RSVP replies?", "You can enable RSVP for an invitation. Replies are visible in its owner dashboard."],
-  ["Can I change a published invitation later?", "You can edit your invitation and manage its published status and public link from the builder."],
+  ["How do I create a wedding invitation?", "Sign in, browse published templates, preview a design, and choose Use this template. The guided builder helps you add names, wedding details, media, and a message. Save a draft before publishing."],
+  ["How do I edit an invitation I already started?", "Open My Invitations from your dashboard and choose the invitation you want to edit. A duplicate is created as a separate draft."],
+  ["How do I publish an invitation?", "Save your latest draft changes, complete the required couple names, date and time zone, a scheduled event, and venue details, then choose Publish invitation."],
+  ["How can I share the invitation?", "After publishing, use the public link, copy-link control, or WhatsApp share action in the publishing panel."],
+  ["Can I make a QR code?", "Yes. A QR code for the public URL appears in the publishing panel after the invitation is published."],
+  ["How does RSVP work?", "Enable RSVP in the publishing panel. Guests can then submit their attendance choice, and the owner can review and export replies from invitation management."],
+  ["How do I add or remove photos?", "Use the Photo and Media section in the editor to upload or remove portraits, a cover image, and gallery images. Uploads require Cloudinary to be configured and accept the listed image formats and size limits."],
+  ["How do I recover account access?", "Use Forgot password on the sign-in page. Password recovery is available only when the site operator has configured account email delivery. Otherwise contact support for help."],
+  ["Can guests see RSVP responses?", "No. Guest names and response details are available only in the invitation owner’s management area."],
 ];
 
 export default function FaqPage() {

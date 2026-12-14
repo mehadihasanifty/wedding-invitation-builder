@@ -65,4 +65,21 @@ describe("AdminDashboard", () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) => String(input).includes("/moderation") && init?.method === "PATCH" && JSON.parse(String(init.body)).reason === "Reported content")).toBe(true));
     expect(await screen.findByText("Restricted: Reported content")).toBeTruthy();
   });
+
+  it("lets an administrator filter support requests and save a private reply", async () => {
+    const ticket = { id: "65f123456789012345678901", name: "Avery Example", email: "avery@example.test", subject: "Invitation question", category: "invitation", message: "Please help me change the wedding date on my invitation.", status: "open", adminResponse: null, adminRespondedAt: null, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/admin/support/tickets/") && init?.method === "PATCH") return new Response(JSON.stringify({ success: true, message: "Updated.", data: { ...ticket, status: JSON.parse(String(init.body)).status, adminResponse: JSON.parse(String(init.body)).response } }), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/api/admin/support/tickets")) return new Response(JSON.stringify({ success: true, message: "Requests retrieved.", data: { tickets: [ticket], pagination: { page: 1, limit: 12, total: 1, pages: 1 } } }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ success: true, message: "Overview.", data: { users: 1, templates: { total: 1, published: 0 }, invitations: { total: 0, published: 0 }, guestResponses: 0, invitationViews: 0, mediaAssets: 0 } }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<AdminDashboard initialOverview={{ users: 1, templates: { total: 1, published: 0 }, invitations: { total: 0, published: 0 }, guestResponses: 0, invitationViews: 0, mediaAssets: 0 }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Support inbox" }));
+    await screen.findByText("Invitation question");
+    fireEvent.change(screen.getByLabelText("Reply"), { target: { value: "Please open the editor and update the event date in your draft." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) => String(input).includes("/api/admin/support/tickets/") && init?.method === "PATCH" && JSON.parse(String(init.body)).response.includes("open the editor"))).toBe(true));
+  });
 });

@@ -12,6 +12,7 @@ export interface AdminUser { id: string; name: string; email: string; emailVerif
 export interface AdminTemplate { id: string; name: string; slug: string; description: string; category: string; styles: string[]; colors: string[]; tags: string[]; previewImageUrl: string; status: "draft" | "published" | "archived"; updatedAt: string }
 export interface AdminInvitation { id: string; ownerId: string; names: string; templateName: string; status: "draft" | "published"; publicSlug?: string; moderationStatus: "active" | "restricted"; moderationReason: string | null; updatedAt: string }
 export interface AdminDeletionRequest { userId: string; name: string; email: string | null; status: "pending" | "processing"; requestedAt: string }
+export interface AdminSupportTicket { id: string; name: string; email: string; subject: string; category: string; message: string; status: "open" | "in-progress" | "resolved" | "closed"; adminResponse: string | null; adminRespondedAt: string | null; createdAt: string; updatedAt: string }
 export interface AdminTemplateCreateInput { name: string; slug: string; description: string; category: string; styles: string[]; colors: string[]; tags: string[]; previewImageUrl: string; previewSections: { key: string; title: string; description: string }[]; designInfo: { layout: string; headingFont: string; bodyFont: string; motif: string }; supportedCustomization: string[]; renderDefinition: unknown }
 export interface AdminPage<T> { items: T[]; pagination: { page: number; limit: number; total: number; pages: number } }
 interface Envelope<T> { success: boolean; message: string; data?: T }
@@ -56,4 +57,11 @@ export function setAdminTemplateStatus(id: string, status: AdminTemplate["status
 export function setAdminInvitationModeration(id: string, status: AdminInvitation["moderationStatus"], reason?: string) { return request<{ id: string; status: AdminInvitation["moderationStatus"]; reason: string | null }>(`/api/admin/invitations/${encodeURIComponent(id)}/moderation`, { method: "PATCH", body: JSON.stringify({ status, ...(reason ? { reason } : {}) }) }); }
 export function createAdminTemplate(input: AdminTemplateCreateInput) { return request<{ id: string; slug: string; status: AdminTemplate["status"] }>("/api/admin/templates", { method: "POST", body: JSON.stringify(input) }); }
 export function updateAdminTemplate(id: string, input: Pick<AdminTemplateCreateInput, "name" | "slug" | "description" | "category" | "styles" | "colors" | "tags" | "previewImageUrl">) { return request<{ id: string; slug: string; status: AdminTemplate["status"] }>(`/api/admin/templates/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }); }
+export async function getAdminSupportTickets(query: { q: string; status: AdminSupportTicket["status"] | "all"; page: number }, signal?: AbortSignal) {
+  const params = new URLSearchParams({ page: String(query.page), limit: "12", status: query.status });
+  if (query.q) params.set("q", query.q);
+  const result = await request<{ tickets: AdminSupportTicket[]; pagination: AdminPage<AdminSupportTicket>["pagination"] }>(`/api/admin/support/tickets?${params}`, { signal, cache: "no-store" });
+  return { items: result.tickets, pagination: result.pagination };
+}
+export function updateAdminSupportTicket(id: string, input: { status: AdminSupportTicket["status"]; response?: string }) { return request<AdminSupportTicket>(`/api/admin/support/tickets/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }); }
 
