@@ -4,7 +4,7 @@ const staticPages = [
   { path: "/about", heading: "An invitation that feels like you." },
   { path: "/features", heading: "The details, beautifully together." },
   { path: "/faq", heading: "Frequently asked questions" },
-  { path: "/contact", heading: "Get in touch" },
+  { path: "/contact", heading: "Contact support" },
   { path: "/help", heading: "How can we help?" },
   { path: "/privacy", heading: "Privacy policy" },
   { path: "/terms", heading: "Terms of service" },

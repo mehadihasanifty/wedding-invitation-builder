@@ -39,7 +39,7 @@ const faqs = [
   { question: "What is a digital wedding invitation?", answer: "It is a personal invitation your guests can open from a link on their phone, tablet, or computer." },
   { question: "Can guests view an invitation on a phone?", answer: "The invitation experience is being designed to feel clear and comfortable on smaller screens as well as desktop." },
   { question: "Do I need design or coding experience?", answer: "The builder is intended to help couples shape an invitation through guided controls, without writing code." },
-  { question: "Can I include several wedding events?", answer: "The product plan includes support for multiple celebrations such as a ceremony and reception. That feature is still to come." },
+  { question: "Can I include several wedding events?", answer: "Yes. Add multiple celebrations, such as a ceremony and reception, in the invitation editor’s event schedule." },
 ];
 
 export const metadata = marketingPageMetadata(

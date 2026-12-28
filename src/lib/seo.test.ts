@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
-import sitemap, { generateSitemaps } from "@/app/sitemap";
+import sitemap, { generateSitemaps } from "@/lib/sitemap-data";
 import { publicInvitationMetadata, publicTemplateMetadata } from "@/lib/seo";
 
 describe("search and social metadata", () => {
